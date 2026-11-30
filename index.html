@@ -744,7 +744,7 @@ html.gc-active,html.gc-active *{cursor:none!important}
     var ph=gc.querySelector('.ph i'),tx=innerWidth/2,ty=innerHeight/2,x=tx,y=ty,vx=0,vy=0,raf=0,seen=false;
     var name=document.querySelector('.hero .name');
     /* photo is pinned behind the name; the lens is a window onto it */
-    function place(){if(!name)return;var r=name.getBoundingClientRect(),S=Math.max(r.height*3.4,440),R=gc.offsetWidth/2;
+    function place(){if(!name)return;var r=name.getBoundingClientRect(),S=Math.max(r.height*2.6,340),R=gc.offsetWidth/2;
       ph.style.setProperty('--s',S+'px');
       ph.style.setProperty('--px',(r.left+r.width/2-S/2-(x-R))+'px');ph.style.setProperty('--py',(r.top+r.height/2-S/2-(y-R))+'px');}
     function tick(){
