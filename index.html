@@ -283,6 +283,28 @@ html.still .pre{opacity:1;transform:none}
   .step{grid-template-columns:1fr}
   .step p{grid-column:auto}
 }
+/* liquid glass cursor (fine pointers only) */
+.gc{position:fixed;left:0;top:0;width:34px;height:34px;margin:-17px 0 0 -17px;border-radius:50%;pointer-events:none;z-index:9999;opacity:0;
+  transition:width .55s var(--ease),height .55s var(--ease),margin .55s var(--ease),opacity .3s;will-change:transform;isolation:isolate;
+  background:radial-gradient(120% 120% at 30% 25%,rgba(255,255,255,.22),rgba(255,255,255,.04) 45%,rgba(255,255,255,.02) 70%,rgba(255,255,255,.12));
+  -webkit-backdrop-filter:blur(3px) saturate(1.8) brightness(1.08);backdrop-filter:blur(3px) saturate(1.8) brightness(1.08);
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.28),inset 2px 3px 6px rgba(255,255,255,.35),inset -3px -4px 8px rgba(0,0,0,.35),0 8px 24px rgba(0,0,0,.35)}
+.gc.refract{-webkit-backdrop-filter:url(#gc-lens) blur(1.5px) saturate(1.8) brightness(1.08);backdrop-filter:url(#gc-lens) blur(1.5px) saturate(1.8) brightness(1.08)}
+.gc.on{opacity:1}
+.gc.link{width:58px;height:58px;margin:-29px 0 0 -29px}
+.gc.down{width:26px;height:26px;margin:-13px 0 0 -13px}
+.gc.face{width:230px;height:230px;margin:-115px 0 0 -115px}
+.gc .ph{position:absolute;inset:0;border-radius:50%;overflow:hidden;opacity:0;transform:scale(.6);transition:opacity .45s var(--ease),transform .6s var(--ease);z-index:-1}
+.gc .ph i{position:absolute;inset:-12%;background:url(assets/sushant.jpg) center 30%/cover;transform:translate(var(--px,0),var(--py,0)) scale(1.04);transition:transform .25s ease-out}
+.gc.face .ph{opacity:1;transform:none}
+.gc::after{content:"";position:absolute;inset:0;border-radius:50%;pointer-events:none;
+  background:radial-gradient(60% 40% at 32% 18%,rgba(255,255,255,.55),transparent 60%),radial-gradient(70% 50% at 70% 92%,rgba(255,122,61,.18),transparent 65%);mix-blend-mode:screen}
+.gc.face::after{box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.4),inset 6px 8px 18px rgba(255,255,255,.35),inset -10px -14px 26px rgba(0,0,0,.45),inset 0 0 40px rgba(255,255,255,.08)}
+.gc-dot{position:fixed;left:0;top:0;width:5px;height:5px;margin:-2.5px 0 0 -2.5px;border-radius:50%;background:var(--fg);pointer-events:none;z-index:10000;opacity:0;transition:opacity .3s}
+.gc-dot.on{opacity:1}
+.gc-dot.hide{opacity:0}
+html.gc-active,html.gc-active *{cursor:none!important}
+.name{cursor:default}
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.01ms!important;animation-delay:0s!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
   .pre{opacity:1;transform:none}
@@ -699,7 +721,45 @@ html.still .pre{opacity:1;transform:none}
     rows.forEach(function(r){var ok=f==='all'||r.getAttribute('data-cat').split(' ').indexOf(f)>-1;r.hidden=!ok;r.classList.remove('show');
       if(ok){void r.offsetWidth;r.style.setProperty('--rd',(n++*.05)+'s');r.classList.add('show');}});
     renumber();});});
- 
+
+  /* ---------- liquid glass cursor ---------- */
+  (function(){
+    if(!(window.matchMedia&&matchMedia('(hover: hover) and (pointer: fine)').matches))return;
+    var NS='http://www.w3.org/2000/svg',svg=document.createElementNS(NS,'svg');
+    svg.setAttribute('width','0');svg.setAttribute('height','0');svg.setAttribute('aria-hidden','true');svg.style.position='absolute';
+    svg.innerHTML='<filter id="gc-lens" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">'+
+      '<feTurbulence type="fractalNoise" baseFrequency="0.008 0.012" numOctaves="2" seed="7" result="n"/>'+
+      '<feGaussianBlur in="n" stdDeviation="2" result="nb"/>'+
+      '<feDisplacementMap in="SourceGraphic" in2="nb" scale="38" xChannelSelector="R" yChannelSelector="G"/></filter>';
+    document.body.appendChild(svg);
+    var gc=document.createElement('div');gc.className='gc';gc.setAttribute('aria-hidden','true');
+    gc.innerHTML='<div class="ph"><i></i></div>';
+    var dot=document.createElement('div');dot.className='gc-dot';dot.setAttribute('aria-hidden','true');
+    document.body.appendChild(gc);document.body.appendChild(dot);
+    if(window.chrome)gc.classList.add('refract'); /* SVG backdrop refraction works in Chromium only */
+    var img=new Image();img.src='assets/sushant.jpg';
+    root.classList.add('gc-active');
+    var ph=gc.querySelector('.ph i'),tx=innerWidth/2,ty=innerHeight/2,x=tx,y=ty,vx=0,vy=0,raf=0,seen=false;
+    var name=document.querySelector('.hero .name');
+    function tick(){
+      var k=still?1:.18;vx=(tx-x)*k;vy=(ty-y)*k;x+=vx;y+=vy;
+      var sp=Math.min(Math.hypot(vx,vy),40),ang=Math.atan2(vy,vx)*57.3,st=still?0:sp/140;
+      gc.style.transform='translate3d('+x+'px,'+y+'px,0) rotate('+ang+'deg) scale('+(1+st)+','+(1-st*.6)+') rotate('+(-ang)+'deg)';
+      ph.style.setProperty('--px',(-vx*.6)+'px');ph.style.setProperty('--py',(-vy*.6)+'px');
+      if(Math.abs(tx-x)>.1||Math.abs(ty-y)>.1)raf=requestAnimationFrame(tick);else raf=0;
+    }
+    addEventListener('mousemove',function(e){tx=e.clientX;ty=e.clientY;
+      dot.style.transform='translate3d('+tx+'px,'+ty+'px,0)';
+      if(!seen){seen=true;x=tx;y=ty;gc.classList.add('on');dot.classList.add('on');}
+      if(!raf)raf=requestAnimationFrame(tick);},{passive:true});
+    document.addEventListener('mouseleave',function(){gc.classList.remove('on');dot.classList.remove('on');seen=false;});
+    document.addEventListener('mouseover',function(e){
+      var t=e.target,onName=!!(name&&name.contains(t)),onLink=!onName&&!!t.closest('a,button,.chip,.tab');
+      gc.classList.toggle('face',onName);gc.classList.toggle('link',onLink);dot.classList.toggle('hide',onName);});
+    addEventListener('mousedown',function(){gc.classList.add('down');});
+    addEventListener('mouseup',function(){gc.classList.remove('down');});
+  })();
+
   /* ---------- copy ---------- */
   document.querySelectorAll('.copy').forEach(function(b){b.addEventListener('click',function(){var el=document.getElementById(b.getAttribute('data-copy'));
     function sel(){var r=document.createRange();r.selectNodeContents(el);var s=getSelection();s.removeAllRanges();s.addRange(r);b.textContent='Selected';}
